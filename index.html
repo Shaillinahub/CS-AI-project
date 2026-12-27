@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Household Carbon Footprint Calculator — Nepal (UK DEFRA 2025)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+
+<div class="container">
+  <header>
+    <h1><b>Look who woke up and chose climate accountability today 🌍✨</b></h1>
+    <p> No judgement. Just numbers. Six steps, ~2 minutes, and your household's real climate impact; measured with UK DEFRA 2025 factors (IPCC AR5 GWP-100), tuned for Nepal.</p>
+    <span class="badge">Nepal is already nearly carbon-neutral… so why calculate? Because "nearly" isn't "done" 😉 </span>
+  </header>
+
+  <div class="progress-wrap">
+    <div class="progress-top">
+      <span id="progressLabel">Step 1 of 6 · About you</span>
+      <span id="progressPercent">17%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <form id="carbonForm" novalidate>
+
+    <!-- PANEL A -->
+    <div class="panel active" data-step="0">
+      <div class="section-title"><span class="step-num">A</span> About you and your home</div>
+      <div class="question">
+        <label class="q-label">What's your name? <span class="optional-tag">(Optional)</span></label>
+        <input type="text" id="A1" placeholder="Your name">
+      </div>
+      <div class="question">
+        <label class="q-label">Where do you live?</label>
+        <select id="A2">
+          <option value="Kathmandu Valley">Kathmandu Valley</option>
+          <option value="Other city">Other city</option>
+          <option value="Village">Village</option>
+        </select>
+      </div>
+      <div class="question">
+        <label class="q-label">How many people, including you, live and eat in your home? <span class="factor-tag">Per-capita divisor</span></label>
+        <input type="number" id="A3" min="1" value="1" placeholder="Number of persons">
+      </div>
+      <div class="nav-row">
+        <button type="button" class="btn-primary" onclick="nextStep()">Next →</button>
+      </div>
+    </div>
+
+    <!-- PANEL B -->
+    <div class="panel" data-step="1">
+      <div class="section-title"><span class="step-num">B</span> Home energy</div>
+      <div class="question">
+        <label class="q-label">Monthly electricity consumption <span class="factor-tag">0.20705 kg CO₂e/kWh</span></label>
+        <select id="B1_mode" onchange="toggleElectricityFields()">
+          <option value="kwh">I know units (kWh)</option>
+          <option value="rs">I know the bill (Rs)</option>
+          <option value="notsure">Not sure</option>
+        </select>
+        <div class="sub-field" id="B1_kwh_wrap">
+          <label>Monthly electricity (kWh)</label>
+          <input type="number" id="B1b" min="0" value="0" placeholder="e.g. 150">
+        </div>
+        <div class="sub-field hidden" id="B1_rs_wrap">
+          <label>Monthly electricity bill (Rs)</label>
+          <input type="number" id="B1a" min="0" value="0" placeholder="e.g. 1500">
+          <div class="hint">Assumes Rs 10 per kWh (Nepal average tariff)</div>
+        </div>
+      </div>
+      <div class="question">
+        <label class="q-label">LPG gas cylinders used per year <span class="factor-tag">1.55713 kg CO₂e/L</span></label>
+        <select id="B2">
+          <option value="0.5">Less than 1</option>
+          <option value="1" selected>1</option>
+          <option value="2">2</option>
+          <option value="3">3 or more</option>
+        </select>
+        <div class="hint">Assumes 14.2 kg cylinder ≈ 27.8 litres LPG</div>
+      </div>
+      <div class="question">
+        <label class="q-label">What else do you use for cooking or heating?</label>
+        <div class="checkbox-group" id="B3_group">
+          <label><input type="checkbox" value="Firewood"> Firewood</label>
+          <label><input type="checkbox" value="Biogas"> Biogas</label>
+          <label><input type="checkbox" value="Kerosene"> Kerosene</label>
+          <label><input type="checkbox" value="Induction or electric"> Induction or electric</label>
+          <label><input type="checkbox" value="None"> None</label>
+        </div>
+      </div>
+      <div class="question hidden" id="B4_wrap">
+        <label class="q-label">Firewood used per month (bhari) <span class="factor-tag">~0.015 kg CO₂e/MJ</span></label>
+        <input type="number" id="B4" min="0" value="0" placeholder="Number of bhari">
+        <div class="hint">Assumes 1 bhari ≈ 20 kg, 15 MJ/kg</div>
+      </div>
+      <div class="question">
+        <label class="q-label">Generator use during power cuts <span class="factor-tag">Diesel 2.57082 kg CO₂e/L</span></label>
+        <select id="B5">
+          <option value="0">Never</option>
+          <option value="0.25">Sometimes</option>
+          <option value="0.75">Often</option>
+        </select>
+      </div>
+      <div class="nav-row">
+        <button type="button" class="btn-secondary" onclick="prevStep()">← Back</button>
+        <button type="button" class="btn-primary" onclick="nextStep()">Next →</button>
+      </div>
+    </div>
+
+    <!-- PANEL C -->
+    <div class="panel" data-step="2">
+      <div class="section-title"><span class="step-num">C</span> Travel</div>
+      <div class="question">
+        <label class="q-label">Usual mode of travel to school/work</label>
+        <select id="C1">
+          <option value="walk">Walk</option>
+          <option value="cycle">Cycle</option>
+          <option value="bus_or_micro">Bus or micro</option>
+          <option value="motorbike_or_scooter">Motorbike or scooter</option>
+          <option value="car_or_taxi">Car or taxi</option>
+          <option value="electric_vehicle">Electric vehicle</option>
+        </select>
+      </div>
+      <div class="question">
+        <label class="q-label">Total daily travel time (going + coming)</label>
+        <select id="C2">
+          <option value="15">Under 30 min (~15 km/day)</option>
+          <option value="30" selected>30–60 min (~30 km/day)</option>
+          <option value="60">1–2 hours (~60 km/day)</option>
+          <option value="100">Over 2 hours (~100 km/day)</option>
+        </select>
+      </div>
+      <div class="question">
+        <label class="q-label">Weekly fuel spend on motorbike/car (Rs) <span class="factor-tag">Petrol 2.06916 kg CO₂e/L</span></label>
+        <input type="number" id="C3" min="0" value="0" placeholder="e.g. 500">
+        <div class="hint">Assumes Rs 175/litre (Nepal proxy)</div>
+      </div>
+      <div class="question">
+        <label class="q-label">Do you travel alone or share the ride?</label>
+        <select id="C4">
+          <option value="1">Alone</option>
+          <option value="2">2 people</option>
+          <option value="3">3 or more</option>
+        </select>
+      </div>
+      <div class="question">
+        <label class="q-label">One-way domestic flights in last 12 months <span class="factor-tag">0.229 kg CO₂e/passenger-km</span></label>
+        <input type="number" id="C5" min="0" value="0" placeholder="e.g. 2">
+        <div class="hint">Assumes average domestic sector 200 km</div>
+      </div>
+      <div class="question">
+        <label class="q-label">One-way international flights in last 12 months <span class="factor-tag">0.143 kg CO₂e/passenger-km</span></label>
+        <input type="number" id="C6a" min="0" value="0" placeholder="e.g. 1">
+        <div class="sub-field">
+          <label>Destinations (optional)</label>
+          <input type="text" id="C6b" placeholder="e.g. Delhi, Dubai">
+        </div>
+        <div class="hint">Assumes average international sector 2,500 km</div>
+      </div>
+      <div class="nav-row">
+        <button type="button" class="btn-secondary" onclick="prevStep()">← Back</button>
+        <button type="button" class="btn-primary" onclick="nextStep()">Next →</button>
+      </div>
+    </div>
+
+    <!-- PANEL D -->
+    <div class="panel" data-step="3">
+      <div class="section-title"><span class="step-num">D</span> Food</div>
+      <div class="question">
+        <label class="q-label">Days per week you eat meat</label>
+        <select id="D1">
+          <option value="0">0</option>
+          <option value="15">1–2</option>
+          <option value="35" selected>3–5</option>
+          <option value="55">6–7</option>
+        </select>
+        <div class="hint">Maps to annual meat kg: 0, 15, 35, 55</div>
+      </div>
+      <div class="question">
+        <label class="q-label">Which meat do you eat most?</label>
+        <select id="D2">
+          <option value="chicken">Chicken (6 kg CO₂e/kg)</option>
+          <option value="mutton">Mutton (24 kg CO₂e/kg)</option>
+          <option value="buff">Buff (60 kg CO₂e/kg)</option>
+          <option value="pork">Pork (7 kg CO₂e/kg)</option>
+          <option value="fish">Fish (5.6 kg CO₂e/kg)</option>
+        </select>
+      </div>
+      <div class="question">
+        <label class="q-label">How often do you have milk, curd, paneer or ghee? <span class="factor-tag">3.2 kg CO₂e/kg</span></label>
+        <select id="D3">
+          <option value="0.1">Rarely</option>
+          <option value="0.4" selected>A few days a week</option>
+          <option value="1.0">Daily</option>
+        </select>
+        <div class="hint">Assumes 0.5 kg dairy/day when daily</div>
+      </div>
+      <div class="question">
+        <label class="q-label">How often do you throw away cooked food? <span class="factor-tag">~2.5 kg CO₂e/kg waste</span></label>
+        <select id="D4">
+          <option value="0.1">Rarely</option>
+          <option value="0.3" selected>Sometimes</option>
+          <option value="0.6">Often</option>
+        </select>
+        <div class="hint">Assumes 0.2 kg/day baseline waste</div>
+      </div>
+      <div class="nav-row">
+        <button type="button" class="btn-secondary" onclick="prevStep()">← Back</button>
+        <button type="button" class="btn-primary" onclick="nextStep()">Next →</button>
+      </div>
+    </div>
+
+    <!-- PANEL E -->
+    <div class="panel" data-step="4">
+      <div class="section-title"><span class="step-num">E</span> Shopping</div>
+      <div class="question">
+        <label class="q-label">New clothes or shoes bought in last 3 months <span class="factor-tag">~25 kg CO₂e/item</span></label>
+        <select id="E1">
+          <option value="0">0</option>
+          <option value="8" selected>1–3</option>
+          <option value="22">4–7</option>
+          <option value="40">8 or more</option>
+        </select>
+        <div class="hint">Annualised item count used in calculation</div>
+      </div>
+      <div class="question">
+        <label class="q-label">Which did you buy new in the last year?</label>
+        <div class="checkbox-group" id="E2_group">
+          <label><input type="checkbox" value="phone"> Phone (85 kg)</label>
+          <label><input type="checkbox" value="laptop"> Laptop (300 kg)</label>
+          <label><input type="checkbox" value="tv"> TV (400 kg)</label>
+          <label><input type="checkbox" value="fridge"> Fridge (500 kg)</label>
+          <label><input type="checkbox" value="none"> None</label>
+        </div>
+      </div>
+      <div class="nav-row">
+        <button type="button" class="btn-secondary" onclick="prevStep()">← Back</button>
+        <button type="button" class="btn-primary" onclick="nextStep()">Next →</button>
+      </div>
+    </div>
+
+    <!-- PANEL F -->
+    <div class="panel" data-step="5">
+      <div class="section-title"><span class="step-num">F</span> Waste</div>
+      <div class="question">
+        <label class="q-label">What happens to most household waste?</label>
+        <select id="F1">
+          <option value="0.5">Collected by truck</option>
+          <option value="1.2">Burned</option>
+          <option value="0.1">Composted</option>
+          <option value="0.8" selected>Thrown in open places</option>
+        </select>
+        <div class="hint">Assumes 0.5 kg/person/day waste generation</div>
+      </div>
+      <div class="question">
+        <label class="q-label">Do you separate or reuse any of these?</label>
+        <div class="checkbox-group" id="F2_group">
+          <label><input type="checkbox" value="food"> Food waste</label>
+          <label><input type="checkbox" value="plastic"> Plastic</label>
+          <label><input type="checkbox" value="paper"> Paper</label>
+          <label><input type="checkbox" value="glass_metal"> Glass and metal</label>
+          <label><input type="checkbox" value="none"> None</label>
+        </div>
+        <div class="hint">Each separated stream gives ~10% waste-emission credit</div>
+      </div>
+      <div class="question">
+        <label class="q-label">How often do you take a new plastic bag? <span class="factor-tag">~0.033 kg CO₂e/bag</span></label>
+        <select id="F3">
+          <option value="20">Rarely (~20/yr)</option>
+          <option value="100" selected>Sometimes (~100/yr)</option>
+          <option value="300">Almost always (~300/yr)</option>
+        </select>
+      </div>
+      <div class="question">
+        <label class="q-label">How often do you thrift or recycle?</label>
+        <select id="F4">
+          <option value="1.0">Never</option>
+          <option value="0.9" selected>Sometimes</option>
+          <option value="0.75">Often</option>
+        </select>
+        <div class="hint">Applied as discount to clothing emissions</div>
+      </div>
+      <div class="nav-row">
+        <button type="button" class="btn-secondary" onclick="prevStep()">← Back</button>
+        <button type="button" class="btn-primary" onclick="calculateFootprint()">Calculate My Footprint ✓</button>
+      </div>
+    </div>
+
+  </form>
+
+  <!-- RESULT PANEL -->
+  <div class="result-panel" id="resultPanel">
+    <div class="result-title">Your Annual Carbon Footprint</div>
+
+    <!-- Tier card: red / amber / green -->
+    <div class="tier-card" id="tierCard">
+      <div class="tier-card-icon" id="tierIcon">🌍</div>
+      <div class="tier-card-text">
+        <div class="tier-card-title" id="tierTitle">—</div>
+        <div class="tier-card-sub" id="tierSub">—</div>
+      </div>
+    </div>
+
+    <div class="result-grid">
+      <div class="result-card">
+        <div class="value" id="totalKg">—</div>
+        <div class="label">Total kg CO₂e</div>
+      </div>
+      <div class="result-card">
+        <div class="value" id="totalTonnes">—</div>
+        <div class="label">Total tonnes CO₂e</div>
+      </div>
+      <div class="result-card">
+        <div class="value" id="perCapita">—</div>
+        <div class="label">Per-capita kg CO₂e/yr</div>
+      </div>
+    </div>
+
+    <div class="breakdown" id="breakdown"></div>
+    <div class="note-box" id="noteBox"></div>
+
+    <!-- ML RECOMMENDATION BUTTON + OUTPUT -->
+    <div class="reco-section">
+      <button type="button" class="btn-reco" id="recoBtn" onclick="onRecommendClick()">
+        <span class="reco-spark">✨</span> Get ML-Based Recommendations
+      </button>
+      <div class="reco-output" id="recoOutput"></div>
+    </div>
+
+    <div class="nav-row">
+      <button type="button" class="btn-ghost" onclick="resetForm()">↺ Start Over</button>
+    </div>
+  </div>
+</div>
+
+<script src="calculator.js"></script>
+<!-- Loaded as a classic script (not type="module") so the calculator also
+     works when index.html is opened directly from disk (file://), where
+     Chrome blocks ES module scripts with a CORS error. -->
+<script src="recommender.js"></script>
+<script>
+/* Guard for the ML button: if recommender.js failed to load for any reason,
+   show a clear message instead of failing silently. */
+function onRecommendClick() {
+  if (typeof window.runRecommendations === 'function') {
+    window.runRecommendations();
+  } else {
+    var out = document.getElementById('recoOutput');
+    if (out) {
+      out.innerHTML = '<div class="reco-empty">The recommendation model could not be loaded. ' +
+        'Make sure <strong>recommender.js</strong> sits next to index.html and try a hard refresh (Ctrl+F5).</div>';
+    }
+  }
+}
+</script>
+<script>
+/* =========================================================
+   p5.js ANIMATED BACKGROUND — Himalayan dawn
+   Warm sand sky, drifting pollen-like motes, soft ridge lines.
+   ========================================================= */
+let particles = [];
+let stepHue = 200;
+
+function setup() {
+  const c = createCanvas(windowWidth, windowHeight);
+  c.parent('bg-canvas');
+  c.style('display', 'block');
+  for (let i = 0; i < 70; i++) {
+    particles.push({
+      x: random(width), y: random(height),
+      r: random(1.5, 5),
+      vx: random(-0.25, 0.25), vy: random(-0.25, 0.25),
+      hue: random(30, 160), alpha: random(25, 80)
+    });
+  }
+  noStroke();
+}
+
+function draw() {
+  // warm sand gradient
+  for (let y = 0; y < height; y += 4) {
+    const t = y / height;
+    fill(lerp(250, 244, t), lerp(246, 234, t), lerp(236, 219, t));
+    rect(0, y, width, 4);
+  }
+  // soft ridge silhouettes
+  fill(226, 236, 228, 90);
+  beginShape();
+  vertex(0, height);
+  for (let x = 0; x <= width; x += 40) {
+    vertex(x, height - 90 - 60 * noise(x * 0.002, frameCount * 0.0008));
+  }
+  vertex(width, height);
+  endShape(CLOSE);
+  // drifting motes
+  for (const p of particles) {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < -20) p.x = width + 20;
+    if (p.x > width + 20) p.x = -20;
+    if (p.y < -20) p.y = height + 20;
+    if (p.y > height + 20) p.y = -20;
+    const h = (p.hue + stepHue * 0.1) % 360;
+    fill(h, 55, 72, p.alpha); circle(p.x, p.y, p.r * 2);
+    fill(h, 55, 82, p.alpha * 0.22); circle(p.x, p.y, p.r * 6);
+  }
+  // connecting lines
+  stroke(31, 90, 73, 18); strokeWeight(1);
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      if (dist(particles[i].x, particles[i].y, particles[j].x, particles[j].y) < 120) {
+        line(particles[i].x, particles[i].y, particles[j].x, particles[j].y);
+      }
+    }
+  }
+  noStroke();
+}
+
+function windowResized() { resizeCanvas(windowWidth, windowHeight); }
+</script>
+</body>
+</html>

@@ -1,0 +1,364 @@
+{
+  "meta": {
+    "title": "Household Carbon Footprint Questionnaire (UK DEFRA 2025 Metrics)",
+    "factor_source": "UK DESNZ/DEFRA 2025 GHG Conversion Factors",
+    "gwp_basis": "IPCC AR5 (GWP-100)",
+    "version": "1.0"
+  },
+  "sections": [
+    {
+      "id": "A",
+      "title": "About you and your home",
+      "questions": [
+        {
+          "id": "A1",
+          "label": "What's your name? (Optional)",
+          "type": "text",
+          "required": false,
+          "factor": null,
+          "unit": null,
+          "calculation": null
+        },
+        {
+          "id": "A2",
+          "label": "Where do you live?",
+          "type": "select",
+          "options": ["Kathmandu Valley", "Other city", "Village"],
+          "required": true,
+          "factor": null,
+          "unit": null,
+          "calculation": null
+        },
+        {
+          "id": "A3",
+          "label": "How many people, including you, live and eat in your home?",
+          "type": "number",
+          "required": true,
+          "factor": null,
+          "unit": "persons",
+          "calculation": "household_size",
+          "note": "Used to allocate household-level emissions per capita"
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title": "Home energy",
+      "questions": [
+        {
+          "id": "B1",
+          "label": "About how much is your home's monthly electricity bill?",
+          "type": "select",
+          "options": ["Rs amount", "units kWh", "Not sure"],
+          "required": true,
+          "sub_fields": [
+            {
+              "id": "B1a",
+              "label": "Monthly electricity (Rs)",
+              "type": "number",
+              "factor": null,
+              "unit": "Rs"
+            },
+            {
+              "id": "B1b",
+              "label": "Monthly electricity (kWh)",
+              "type": "number",
+              "factor": 0.20705,
+              "unit": "kg CO₂e/kWh",
+              "calculation": "kwh_month * 12 * 0.20705"
+            }
+          ],
+          "factor": 0.20705,
+          "unit": "kg CO₂e/kWh",
+          "calculation": "annual_kwh * 0.20705",
+          "note": "UK grid 2024 baseline factor [citation:2]"
+        },
+        {
+          "id": "B2",
+          "label": "How many LPG gas cylinders does your home use in a year?",
+          "type": "select",
+          "options": ["Less than 1", "1", "2", "3 or more"],
+          "required": true,
+          "factor": 1.55713,
+          "unit": "kg CO₂e/litre",
+          "calculation": "cylinders * cylinder_litres * 1.55713",
+          "note": "DEFRA 2025 LPG factor 1.55713 kg CO₂e/litre [citation:2][citation:14]. Assumes standard 14.2 kg cylinder ≈ 27.8 litres LPG"
+        },
+        {
+          "id": "B3",
+          "label": "What else do you use for cooking or heating?",
+          "type": "multi_select",
+          "options": ["Firewood", "Biogas", "Kerosene", "Induction or electric", "None"],
+          "required": true,
+          "factor": null,
+          "unit": null,
+          "calculation": "see_sub_factors",
+          "sub_factors": {
+            "firewood": {"factor": 0.015, "unit": "kg CO₂e/MJ", "note": "DEFRA biomass factor; bhari ≈ 20 kg, 15 MJ/kg"},
+            "biogas": {"factor": 0.18296, "unit": "kg CO₂e/kWh", "note": "Natural gas proxy"},
+            "kerosene": {"factor": 0.24683, "unit": "kg CO₂e/kWh", "note": "DEFRA 2025 burning oil [citation:9]"},
+            "induction_or_electric": {"factor": 0.20705, "unit": "kg CO₂e/kWh", "note": "Grid electricity"}
+          }
+        },
+        {
+          "id": "B4",
+          "label": "If you use firewood, how many bhari do you use in a month?",
+          "type": "number",
+          "required": false,
+          "factor": 0.015,
+          "unit": "kg CO₂e/MJ",
+          "calculation": "bhari_month * 20 * 15 * 12 * 0.015",
+          "note": "Assumes 1 bhari ≈ 20 kg firewood, 15 MJ/kg. DEFRA biomass factor approx 0.015 kg CO₂e/MJ"
+        },
+        {
+          "id": "B5",
+          "label": "During power cuts, do you use a generator?",
+          "type": "select",
+          "options": ["Never", "Sometimes", "Often"],
+          "required": true,
+          "factor": 2.57082,
+          "unit": "kg CO₂e/litre",
+          "calculation": "frequency_multiplier * estimated_litres * 2.57082",
+          "note": "Diesel generator factor 2.57082 kg CO₂e/litre [citation:2]. Frequency multipliers: Never=0, Sometimes=0.25, Often=0.75"
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "title": "Travel",
+      "questions": [
+        {
+          "id": "C1",
+          "label": "How do you usually get to school or work?",
+          "type": "select",
+          "options": ["Walk", "Cycle", "Bus or micro", "Motorbike or scooter", "Car or taxi", "Electric vehicle"],
+          "required": true,
+          "factor": null,
+          "unit": null,
+          "calculation": "mode_specific",
+          "mode_factors": {
+            "walk": {"factor": 0, "unit": "kg CO₂e/km"},
+            "cycle": {"factor": 0, "unit": "kg CO₂e/km"},
+            "bus_or_micro": {"factor": 0.103, "unit": "kg CO₂e/passenger-km", "note": "DEFRA local bus proxy"},
+            "motorbike_or_scooter": {"factor": 0.113, "unit": "kg CO₂e/km", "note": "DEFRA average motorbike"},
+            "car_or_taxi": {"factor": 0.17, "unit": "kg CO₂e/km", "note": "DEFRA average UK car [citation:10]"},
+            "electric_vehicle": {"factor": 0.20705, "unit": "kg CO₂e/kWh", "note": "Grid electricity; assumes 0.15 kWh/km"}
+          }
+        },
+        {
+          "id": "C2",
+          "label": "On a normal day, how much time do you spend travelling in total?",
+          "type": "select",
+          "options": ["Under 30 min", "30–60 min", "1–2 hours", "Over 2 hours"],
+          "required": true,
+          "factor": null,
+          "unit": null,
+          "calculation": "time_to_km_proxy",
+          "note": "Used to estimate daily distance if direct km not provided. Proxy: 30 min ≈ 15 km, 60 min ≈ 30 km, 2h ≈ 60 km"
+        },
+        {
+          "id": "C3",
+          "label": "If you use a motorbike or car, how much do you spend on petrol or diesel in a week?",
+          "type": "number",
+          "required": false,
+          "factor": 2.06916,
+          "unit": "kg CO₂e/litre (petrol)",
+          "calculation": "weekly_rs * 52 / fuel_price_per_litre * 2.06916",
+          "note": "Petrol factor 2.06916 kg CO₂e/litre [citation:2]. Assumes fuel price Rs 175/litre (Nepal proxy)"
+        },
+        {
+          "id": "C4",
+          "label": "Do you usually travel alone or share the ride?",
+          "type": "select",
+          "options": ["Alone", "2 people", "3 or more"],
+          "required": true,
+          "factor": null,
+          "unit": null,
+          "calculation": "divide_by_occupancy",
+          "occupancy_divisor": {"Alone": 1, "2 people": 2, "3 or more": 3}
+        },
+        {
+          "id": "C5",
+          "label": "In the last 12 months, how many one-way flights did you take within Nepal?",
+          "type": "number",
+          "required": true,
+          "factor": 0.229,
+          "unit": "kg CO₂e/passenger-km (domestic, with RF)",
+          "calculation": "flights * avg_domestic_distance_km * 0.229",
+          "note": "DEFRA 2025 domestic average with radiative forcing = 0.229 kg CO₂e/passenger-km [citation:10]. Assumes average domestic sector 200 km"
+        },
+        {
+          "id": "C6",
+          "label": "In the last 12 months, how many one-way international flights did you take, and to where?",
+          "type": "number",
+          "required": true,
+          "sub_fields": [
+            {"id": "C6a", "label": "Number of international flights", "type": "number"},
+            {"id": "C6b", "label": "Destinations (text)", "type": "text"}
+          ],
+          "factor": 0.143,
+          "unit": "kg CO₂e/passenger-km (international average, with RF)",
+          "calculation": "flights * avg_international_distance_km * 0.143",
+          "note": "DEFRA 2025 international average with RF = 0.143 kg CO₂e/passenger-km [citation:3][citation:10]. Assumes average international sector 2,500 km"
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "title": "Food",
+      "questions": [
+        {
+          "id": "D1",
+          "label": "In a normal week, on how many days do you eat meat?",
+          "type": "select",
+          "options": ["0", "1–2", "3–5", "6–7"],
+          "required": true,
+          "factor": null,
+          "unit": null,
+          "calculation": "days_to_annual_kg",
+          "note": "Maps to annual meat consumption estimate: 0→0 kg, 1-2→15 kg, 3-5→35 kg, 6-7→55 kg"
+        },
+        {
+          "id": "D2",
+          "label": "Which meat do you eat most?",
+          "type": "select",
+          "options": ["Chicken", "Mutton", "Buff", "Pork", "Fish"],
+          "required": true,
+          "factor": null,
+          "unit": "kg CO₂e/kg",
+          "calculation": "meat_kg * meat_factor",
+          "meat_factors": {
+            "chicken": 6,
+            "mutton": 24,
+            "buff": 60,
+            "pork": 7,
+            "fish": 5.6
+          },
+          "note": "Global average CO₂e per kg: beef/buff 60, mutton 24, pork 7, chicken 6, fish 5.6 [citation:5][citation:12]"
+        },
+        {
+          "id": "D3",
+          "label": "How often do you have milk, curd, paneer or ghee?",
+          "type": "select",
+          "options": ["Rarely", "A few days a week", "Daily"],
+          "required": true,
+          "factor": 3.2,
+          "unit": "kg CO₂e/kg (milk proxy)",
+          "calculation": "frequency_multiplier * 0.5 kg_day * 365 * 3.2",
+          "note": "Milk factor 3.2 kg CO₂e/kg [citation:5]. Frequency multipliers: Rarely=0.1, A few days=0.4, Daily=1.0. Assumes 0.5 kg dairy/day when daily"
+        },
+        {
+          "id": "D4",
+          "label": "How often do you throw away cooked food?",
+          "type": "select",
+          "options": ["Rarely", "Sometimes", "Often"],
+          "required": true,
+          "factor": 2.5,
+          "unit": "kg CO₂e/kg food waste",
+          "calculation": "waste_multiplier * 0.2 kg_day * 365 * 2.5",
+          "note": "Approx food waste decomposition factor; multipliers: Rarely=0.1, Sometimes=0.3, Often=0.6. Assumes 0.2 kg/day baseline waste"
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "title": "Shopping",
+      "questions": [
+        {
+          "id": "E1",
+          "label": "How many new clothes or pairs of shoes did you buy in the last 3 months?",
+          "type": "select",
+          "options": ["0", "1–3", "4–7", "8 or more"],
+          "required": true,
+          "factor": 25,
+          "unit": "kg CO₂e/item",
+          "calculation": "items_annual * 25",
+          "note": "Approx average clothing/shoe item ≈ 25 kg CO₂e (jeans ~25 kg, jacket ~40 kg, shoes ~20 kg) [citation:13]. Annualise: 0→0, 1-3→8 items/yr, 4-7→22, 8+→40"
+        },
+        {
+          "id": "E2",
+          "label": "Which of these did you buy new in the last year?",
+          "type": "multi_select",
+          "options": ["Phone", "Laptop", "TV", "Fridge", "None"],
+          "required": true,
+          "factor": null,
+          "unit": "kg CO₂e/item",
+          "calculation": "sum_item_factors",
+          "item_factors": {
+            "phone": 85,
+            "laptop": 300,
+            "tv": 400,
+            "fridge": 500
+          },
+          "note": "Smartphone ~85 kg, TV ~400 kg CO₂e [citation:13]; laptop ~300 kg, fridge ~500 kg (estimates)"
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "title": "Waste",
+      "questions": [
+        {
+          "id": "F1",
+          "label": "What happens to most of your household waste?",
+          "type": "select",
+          "options": ["Collected by truck", "Burned", "Composted", "Thrown in open places"],
+          "required": true,
+          "factor": null,
+          "unit": "kg CO₂e/kg waste",
+          "calculation": "waste_kg_annual * disposal_factor",
+          "disposal_factors": {
+            "collected_by_truck": 0.5,
+            "burned": 1.2,
+            "composted": 0.1,
+            "thrown_in_open_places": 0.8
+          },
+          "note": "Approx disposal emission factors; assumes 0.5 kg/person/day waste generation"
+        },
+        {
+          "id": "F2",
+          "label": "Do you separate or reuse any of these?",
+          "type": "multi_select",
+          "options": ["Food waste", "Plastic", "Paper", "Glass and metal", "None"],
+          "required": true,
+          "factor": null,
+          "unit": null,
+          "calculation": "recycling_credit",
+          "note": "Each separated stream reduces waste emissions by ~10%. Used as modifier on F1"
+        },
+        {
+          "id": "F3",
+          "label": "How often do you take a new plastic bag when shopping?",
+          "type": "select",
+          "options": ["Rarely", "Sometimes", "Almost always"],
+          "required": true,
+          "factor": 0.033,
+          "unit": "kg CO₂e/bag",
+          "calculation": "bags_annual * 0.033",
+          "note": "Approx plastic bag factor. Assumes bags/year: Rarely=20, Sometimes=100, Almost always=300"
+        },
+        {
+          "id": "F4",
+          "label": "How often do you thrift or recycle?",
+          "type": "select",
+          "options": ["Never", "Sometimes", "Often"],
+          "required": true,
+          "factor": null,
+          "unit": null,
+          "calculation": "shopping_credit_modifier",
+          "note": "Applied as discount to E1 clothing emissions: Never=1.0, Sometimes=0.9, Often=0.75"
+        }
+      ]
+    }
+  ],
+  "scoring": {
+    "total_annual_kg_co2e": "sum of all calculated question values",
+    "per_capita_kg_co2e": "total / household_size (A3)",
+    "assessment_tiers": {
+      "low": {"max": 1000, "label": "Low impact"},
+      "moderate": {"min": 1001, "max": 3000, "label": "Moderate impact"},
+      "high": {"min": 3001, "max": 6000, "label": "High impact"},
+      "very_high": {"min": 6001, "label": "Very high impact"}
+    }
+  }
+}
